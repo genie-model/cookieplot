@@ -43,7 +43,7 @@ end
 % *** initialize ******************************************************** %
 % 
 % set version!
-par_ver = 2.01a;
+par_ver = 2.01;
 % set function name
 str_function = mfilename;
 % set date
