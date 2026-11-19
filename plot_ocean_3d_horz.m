@@ -31,6 +31,7 @@ end
 %               instead of (only) PDF format
 %               (to improve speed ... hopefully ...)
 %               *** VERSION 2.01 ******************************************
+%   26/11/19    minor bug fixes
 %
 % *********************************************************************** %
 %%
@@ -42,7 +43,7 @@ end
 % *** initialize ******************************************************** %
 % 
 % set version!
-par_ver = 2.01;
+par_ver = 2.01a;
 % set function name
 str_function = mfilename;
 % set date
@@ -279,7 +280,7 @@ str_current_path = pwd;
 str_function_path = which(str_function);
 str_function_path = str_function_path(1:end-length(str_function)-3);
 % check source code directory and add search path
-if ~(exist([str_function_path '/' par_pathlib],'dir') == 7),
+if ~(exist([str_function_path '/' par_pathlib],'dir') == 7)
     disp([' * ERROR: Cannot find source directory']);
     disp([' ']);
     return;
@@ -287,9 +288,9 @@ else
     addpath([str_function_path '/' par_pathlib]);
 end
 % check masks directory and add search path
-if (exist([str_current_path '/' par_pathmask],'dir') == 7),
+if (exist([str_current_path '/' par_pathmask],'dir') == 7)
     addpath([str_current_path '/' par_pathmask]);
-elseif (exist([str_function_path '/' par_pathmask],'dir') == 7),
+elseif (exist([str_function_path '/' par_pathmask],'dir') == 7)
     addpath([str_function_path '/' par_pathmask]);
 else
     disp([' * ERROR: Cannot find MASKS directory -- was it moved ... ?']);
@@ -298,7 +299,7 @@ else
 end
 % set input path
 par_pathin = [str_current_path '/' par_pathin];
-if ~(exist(par_pathin,'dir') == 7),
+if ~(exist(par_pathin,'dir') == 7)
     disp([' * ERROR: Cannot find experiment results directory']);
     disp([' ']);
     return;
@@ -307,7 +308,7 @@ end
 par_pathout = [str_current_path '/' par_pathout];
 if ~(exist(par_pathout,'dir') == 7), mkdir(par_pathout);  end
 % check/add data path
-if ~(exist([str_current_path '/' par_pathdata],'dir') == 7),
+if ~(exist([str_current_path '/' par_pathdata],'dir') == 7)
     mkdir([str_current_path '/' par_pathdata]); 
 end
 addpath([str_current_path '/' par_pathdata]);
@@ -412,17 +413,17 @@ varid  = netcdf.inqVarID(ncid_1,'zt_edges');
 grid_zt_edges = netcdf.getVar(ncid_1,varid);
 grid_zt_edges = flipud(grid_zt_edges);
 % identify kmax
-if (kplot > kmax),
-    disp(['WARNING: selected k value ', num2str(kplot), ' exceeds surface level (#',num2str(kmax),'). Setting to : ', num2str(kmax)]);
-    kplot = kmax;
-elseif (kplot < -1),
-    disp(['ERROR: a kplot value of ', num2str(kplot), ' is not value. [VALID OPTIONS:, between 1 and kmax, 0 (water column integral), -1 (benthic)]']);
+if (s_in.slice > kmax)
+    disp(['WARNING: selected k value ', num2str(s_in.slice), ' exceeds surface level (#',num2str(kmax),'). Setting to : ', num2str(kmax)]);
+    s_in.slice = kmax;
+elseif (s_in.slice < -1)
+    disp(['ERROR: a s_in.slice value of ', num2str(s_in.slice), ' is not value. [VALID OPTIONS:, between 1 and kmax, 0 (water column integral), -1 (benthic)]']);
     return;
 end
 % determine ocean depth limits
 D_min = min(grid_zt_edges);
 D_max = max(grid_zt_edges);
-if (plot_D_min == plot_D_max),
+if (plot_D_min == plot_D_max)
     plot_D_min = D_min;
     plot_D_max = D_max;
 end
@@ -432,22 +433,22 @@ data_kmax = max(loc_k);
 loc_k = find(grid_zt < plot_D_max);
 data_kmin = min(loc_k);
 % calculate topography
-for i = 1:imax,
-    for j = 1:jmax,
+for i = 1:imax
+    for j = 1:jmax
         if grid_k1(j,i) <= kmax
             topo(j,i) = -grid_zt_edges(grid_k1(j,i));
         else
             topo(j,i) = 0.0;
         end
-        if (kplot > 0)
-            laym(j,i) = -grid_zt(kplot);
-            layb(j,i) = -grid_zt_edges(kplot);
-            layt(j,i) = -grid_zt_edges(kplot+1);
-        elseif (kplot == 0)
+        if (s_in.slice > 0)
+            laym(j,i) = -grid_zt(s_in.slice);
+            layb(j,i) = -grid_zt_edges(s_in.slice);
+            layt(j,i) = -grid_zt_edges(s_in.slice+1);
+        elseif (s_in.slice == 0)
             laym(j,i) = -grid_zt(data_kmax);
             layb(j,i) = -grid_zt_edges(data_kmax);
             layt(j,i) = -grid_zt_edges(data_kmax+1);
-        elseif (kplot == -1)
+        elseif (s_in.slice == -1)
             if grid_k1(j,i) <= kmax
                 laym(j,i) = -grid_zt(grid_k1(j,i));
                 layb(j,i) = -grid_zt_edges(grid_k1(j,i));
@@ -793,9 +794,9 @@ if ~isempty(maskid)
     end
 else
     if (~isempty(exp_2)) || (timesliceid_2 >= 0.0) || (~isempty(dataid_2))
-        filename = [exp_1, '.', 'y', num2str(timesliceid_1), '.', dataid_1, '_MINUS_', exp_2, '.', 'y', num2str(timesliceid_2), '.', dataid_2, '.', 'k', num2str(kplot)];
+        filename = [exp_1, '.', 'y', num2str(timesliceid_1), '.', dataid_1, '_MINUS_', exp_2, '.', 'y', num2str(timesliceid_2), '.', dataid_2, '.', 'k', num2str(s_in.slice)];
     else
-        filename = [exp_1, '.', 'y', num2str(timesliceid_1), '.', dataid_1, '.', 'k', num2str(kplot)];
+        filename = [exp_1, '.', 'y', num2str(timesliceid_1), '.', dataid_1, '.', 'k', num2str(s_in.slice)];
     end
 end
 if ~isempty(overlaydataid)
@@ -859,11 +860,11 @@ data = data + s_in.data.offset;
 %       (not NaN :: (data(k,j,i) > -0.999E19) && (data(k,j,i) < 0.999E19))
 % NOTE: plot_fields_biogem_2d filters the 2 datasets before differencing
 n = 0;
-if (kplot > 0)
+if (s_in.slice > 0)
     % process single depth layer
-    zm(:,:) = data(kplot,:,:);
-    z_u(:,:) = data_u(kplot,:,:);
-    z_v(:,:) = data_v(kplot,:,:);
+    zm(:,:) = data(s_in.slice,:,:);
+    z_u(:,:) = data_u(s_in.slice,:,:);
+    z_v(:,:) = data_v(s_in.slice,:,:);
     speed = NaN(size(zm));
     for i = 1:imax
         for j = 1:jmax
@@ -904,7 +905,7 @@ if (kplot > 0)
             end
         end
     end
-elseif (kplot == 0)
+elseif (s_in.slice == 0)
     % create water column integral
     zm = zeros(jmax,imax);
     zm_M = zeros(jmax,imax);
@@ -997,7 +998,7 @@ elseif (kplot == 0)
             if ~isnan(zm(j,i)), n = n + 1; end
         end
     end
-elseif (kplot == -1)
+elseif (s_in.slice == -1)
     % benthic layer
     zm = zeros(jmax,imax);
     z_u(:,:) = zeros(jmax,imax);
@@ -1223,9 +1224,9 @@ if ~isempty(overlaydataid)
             overlaydata_ijk(n,3)   = calc_find_k(overlaydata_raw(n,3),kmax);
         end
         %
-        if (kplot > 0)
-            % delete data lines with depth levels not equal to kplot
-            wronglayer_locations = find(overlaydata_ijk(:,3)~=kplot);
+        if (s_in.slice > 0)
+            % delete data lines with depth levels not equal to s_in.slice
+            wronglayer_locations = find(overlaydata_ijk(:,3)~=s_in.slice);
             wronglayer_n = size(wronglayer_locations);
             overlaydata_ijk(wronglayer_locations,:)  = [];
             overlaydata_raw(wronglayer_locations,:)  = [];
@@ -1236,7 +1237,7 @@ if ~isempty(overlaydataid)
                 overlaydata_fcol(wronglayer_locations)  = [];
             end
             nmax = nmax-wronglayer_n(1);
-        elseif (kplot == 0)
+        elseif (s_in.slice == 0)
             % whole ocean
             % delete data lines with depth level less than loc_k1
             % UNLESS the data_seafloor option is set:
@@ -1266,7 +1267,7 @@ if ~isempty(overlaydataid)
                     n = n+1;
                 end
             end
-        elseif (kplot == -1)
+        elseif (s_in.slice == -1)
             % benthic
             % delete data lines with depth levels not equal to loc_k1
             % UNLESS the data_seafloor option is set:
@@ -1296,7 +1297,7 @@ if ~isempty(overlaydataid)
             end
         end
         % check for no data (left)!
-        if (nmax == 0),
+        if (nmax == 0)
             disp([' ']);
             error('*WARNING*: No data corresponding to this ocean level: ENDING ... ');
         end
@@ -1305,7 +1306,7 @@ if ~isempty(overlaydataid)
         overlaydata_ijk(:,4) = overlaydata_raw(:,4);
     else
         % optional data depth processing
-        if (kplot == 0)
+        if (s_in.slice == 0)
             % whole ocean
             % force data up to ocean floor (if k value too deep)
             for n = 1:nmax
@@ -1314,7 +1315,7 @@ if ~isempty(overlaydataid)
                     overlaydata_raw(n,3) = loc_k1;
                 end
             end
-        elseif (kplot == -1)
+        elseif (s_in.slice == -1)
             % benthic
             % force data up to ocean floor (if k value too deep)
             % AND force data down from ocean interior to seafloor
@@ -1328,9 +1329,9 @@ if ~isempty(overlaydataid)
         % allow ocean depth to be used, in a mixed i,j+depth format
         for n = 1:nmax
             if (overlaydata_raw(n,3) > kmax)
-                if (kplot > 0)
-                    overlaydata_raw(n,3) = kplot;
-                elseif (kplot == -1)
+                if (s_in.slice > 0)
+                    overlaydata_raw(n,3) = s_in.slice;
+                elseif (s_in.slice == -1)
                     overlaydata_raw(n,3) = grid_k1(overlaydata_raw(n,2),overlaydata_raw(n,1));
                 else
                     overlaydata_raw(n,3) = 0;
@@ -1346,7 +1347,7 @@ if ~isempty(overlaydataid)
     % remove data in land cells
     % this also applies the mask!
     if (data_land == 'n')
-        for n = 1:nmax,
+        for n = 1:nmax
             if (isnan(overlaydata_zm(int32(overlaydata_ijk(n,2)),int32(overlaydata_ijk(n,1)))))
                 overlaydata_raw(n,4) = NaN;
                 overlaydata_ijk(n,4) = NaN;
@@ -1382,7 +1383,7 @@ if ~isempty(overlaydataid)
         for i = 1:imax
             for j = 1:jmax
                 if (~isnan(overlaydata_zm(j,i)))
-                    if (kplot == 0)
+                    if (s_in.slice == 0)
                         % search all k values
                         loc_k1 = grid_k1(j,i);
                         for k = loc_k1:kmax
@@ -1401,10 +1402,10 @@ if ~isempty(overlaydataid)
                         end
                     else
                         % specify specific k value
-                        if (kplot == -1)
+                        if (s_in.slice == -1)
                             k = grid_k1(j,i);
                         else
-                            k = kplot;
+                            k = s_in.slice;
                         end
                         samecell_locations = find((int32(overlaydata_ijk_old(:,1))==i)&(int32(overlaydata_ijk_old(:,2))==j)&(int32(overlaydata_ijk_old(:,3))==k));
                         samecell_n = size(samecell_locations);
@@ -1460,20 +1461,20 @@ end
 %
 if (~isempty(dataid_2))
     % transform data sets in vectors
-    if kplot > 0
-        data_vector_1 = reshape(data_1(kplot,:,:),imax*jmax,1)/s_in.data.scale;
-        data_vector_2 = reshape(data_2(kplot,:,:),imax*jmax,1)/s_in.data.scale;
-        data_vector_D = reshape(data_D(kplot,:,:),imax*jmax,1); 
-    elseif (kplot == 0)
+    if s_in.slice > 0
+        data_vector_1 = reshape(data_1(s_in.slice,:,:),imax*jmax,1)/s_in.data.scale;
+        data_vector_2 = reshape(data_2(s_in.slice,:,:),imax*jmax,1)/s_in.data.scale;
+        data_vector_D = reshape(data_D(s_in.slice,:,:),imax*jmax,1); 
+    elseif (s_in.slice == 0)
         data_vector_1 = reshape(data_1(:,:,:),imax*jmax*kmax,1)/s_in.data.scale;
         data_vector_2 = reshape(data_2(:,:,:),imax*jmax*kmax,1)/s_in.data.scale;
         data_vector_D = reshape(data_D(:,:,:),imax*jmax*kmax,1);
-    elseif (kplot == -1)
+    elseif (s_in.slice == -1)
         n=0;
-        for j = 1:jmax,
-            for i = 1:imax,
+        for j = 1:jmax
+            for i = 1:imax
                 loc_k = grid_k1(j,i);
-                if ((loc_k <= data_kmax) && (loc_k >= data_kmin)),
+                if ((loc_k <= data_kmax) && (loc_k >= data_kmin))
                     n = n+1;
                     data_vector_1(n) = data_1(loc_k,j,i)/s_in.data.scale;
                     data_vector_2(n) = data_2(loc_k,j,i)/s_in.data.scale;
@@ -1516,12 +1517,12 @@ else
     % NOTE: if discrete data is present, this will be replaced
     % transform data sets in vectors
     % NOTE: data_1 is format (k,j,i)
-    % NOTE: for (kplot == 0): deal with optional min/max depth surfaces
+    % NOTE: for (s_in.slice == 0): deal with optional min/max depth surfaces
     %       (s_in.data.scale not yet applied)
-    if kplot > 0
-        data_vector_1 = reshape(data_1(kplot,:,:),imax*jmax,1)/s_in.data.scale;
-        data_vector_D = reshape(data_D(kplot,:,:),imax*jmax,1);
-    elseif (kplot == 0)
+    if s_in.slice > 0
+        data_vector_1 = reshape(data_1(s_in.slice,:,:),imax*jmax,1)/s_in.data.scale;
+        data_vector_D = reshape(data_D(s_in.slice,:,:),imax*jmax,1);
+    elseif (s_in.slice == 0)
         if ((plot_maxval == 'y') || (plot_minval == 'y'))
             n=0;
             for j = 1:jmax
@@ -1546,7 +1547,7 @@ else
             data_vector_1 = reshape(data_1(:,:,:),imax*jmax*kmax,1)/s_in.data.scale;
             data_vector_D = reshape(data_D(:,:,:),imax*jmax*kmax,1);
         end
-    elseif (kplot == -1)
+    elseif (s_in.slice == -1)
         n=0;
         for j = 1:jmax
             for i = 1:imax
@@ -1592,14 +1593,14 @@ if (~isempty(overlaydataid) && (~s_in.overlay.only || (data_anomoly == 'y')))
     %   --> a -1 will result in the benthic surface being plotted
     data_vector_2 = [];
     data_vector_D = [];
-    for n = 1:nmax,
-        if kplot > 0,
-            data_vector_2(n) = data(kplot,int32(overlaydata_ijk(n,2)),int32(overlaydata_ijk(n,1)));
-            data_vector_D(n) = data_D(kplot,int32(overlaydata_ijk(n,2)),int32(overlaydata_ijk(n,1)));
-        elseif (kplot == 0)
+    for n = 1:nmax
+        if s_in.slice > 0
+            data_vector_2(n) = data(s_in.slice,int32(overlaydata_ijk(n,2)),int32(overlaydata_ijk(n,1)));
+            data_vector_D(n) = data_D(s_in.slice,int32(overlaydata_ijk(n,2)),int32(overlaydata_ijk(n,1)));
+        elseif (s_in.slice == 0)
             data_vector_2(n) = data(int32(overlaydata_ijk(n,3)),int32(overlaydata_ijk(n,2)),int32(overlaydata_ijk(n,1)));
             data_vector_D(n) = data_D(int32(overlaydata_ijk(n,3)),int32(overlaydata_ijk(n,2)),int32(overlaydata_ijk(n,1)));
-        elseif (kplot == -1)
+        elseif (s_in.slice == -1)
             loc_k = overlaydata_ijk(n,3);
             data_vector_2(n) = data(loc_k,int32(overlaydata_ijk(n,2)),int32(overlaydata_ijk(n,1)));
             data_vector_D(n) = data_D(loc_k,int32(overlaydata_ijk(n,2)),int32(overlaydata_ijk(n,1)));
@@ -1738,11 +1739,11 @@ if (s_in.data.save)
                 if ~isnan(zm(j,i))
                     loc_i = i;
                     loc_j = j;
-                    if (kplot > 0) % process single depth layer
-                        loc_k = kplot;
-                    elseif (kplot == 0) % create water column integral
+                    if (s_in.slice > 0) % process single depth layer
+                        loc_k = s_in.slice;
+                    elseif (s_in.slice == 0) % create water column integral
                         loc_k = 0;
-                    elseif (kplot == -1) % benthic layer
+                    elseif (s_in.slice == -1) % benthic layer
                         loc_k = grid_k1(j,i);
                     end
                     loc_lon = xm(j,i);
@@ -1764,11 +1765,11 @@ if (s_in.data.save)
             for i = 1:imax
                 loc_i = i;
                 loc_j = j;
-                if (kplot > 0) % process single depth layer
-                    loc_k = kplot;
-                elseif (kplot == 0) % create water column integral
+                if (s_in.slice > 0) % process single depth layer
+                    loc_k = s_in.slice;
+                elseif (s_in.slice == 0) % create water column integral
                     loc_k = 0;
-                elseif (kplot == -1) % benthic layer
+                elseif (s_in.slice == -1) % benthic layer
                     loc_k = grid_k1(j,i);
                 end
                 loc_lon = xm(j,i);
@@ -1802,11 +1803,11 @@ if (s_in.data.save)
                 if ~isnan(zm(j,i))
                     loc_i = i;
                     loc_j = j;
-                    if (kplot > 0) % process single depth layer
-                        loc_k = kplot;
-                    elseif (kplot == 0) % create water column integral
+                    if (s_in.slice > 0) % process single depth layer
+                        loc_k = s_in.slice;
+                    elseif (s_in.slice == 0) % create water column integral
                         loc_k = 0;
-                    elseif (kplot == -1) % benthic layer
+                    elseif (s_in.slice == -1) % benthic layer
                         loc_k = grid_k1(j,i);
                     end
                     loc_lon = xm(j,i);
@@ -1839,7 +1840,7 @@ if ~isempty(overlaydataid)
     end
     % ditto if water column inventory option plus data
     % UNLESS min/max is requested
-    if ( ~isempty(overlaydataid) && kplot==0 && plot_minval=='n' && plot_maxval=='n' )
+    if ( ~isempty(overlaydataid) && s_in.slice==0 && plot_minval=='n' && plot_maxval=='n' )
         zm = zeros(size(zm(:,:)));
         zm(find(zm(:,:) == 0)) = NaN;
     end
@@ -1963,7 +1964,7 @@ if (s_in.plot.showmain)
     if ~isempty(s_in.plot.title)
         title(s_in.plot.title,'FontSize',18);
     else
-        title(['Data: ',strrep(dataid_1,'_',' '),' / Level (k) = ', num2str(kplot)],'FontSize',12);
+        title(['Data: ',strrep(dataid_1,'_',' '),' / Level (k) = ', num2str(s_in.slice)],'FontSize',12);
     end
     % draw filled rectangles
     for i = 1:imax
@@ -2141,7 +2142,7 @@ if (s_in.plot.showmain)
     %
     % NOTE: do not plot data for 'water column integral'
     %       UNLESS min/max is requested
-    if (~isempty(overlaydataid) && (kplot~=0 || plot_minval=='y' || plot_maxval=='y') )
+    if (~isempty(overlaydataid) && (s_in.slice~=0 || plot_minval=='y' || plot_maxval=='y') )
         % set uniform marker shape and color
         if (data_shapecol == 'n')
             for n = 1:nmax
@@ -2302,7 +2303,7 @@ if (s_in.plot.showextra)
     %
     % *** SAVE DATA (benthic) ******************************************* %
     %
-    if ( s_in.data.save && isempty(dataid_2) && isempty(overlaydataid) && (kplot == -1))
+    if ( s_in.data.save && isempty(dataid_2) && isempty(overlaydataid) && (s_in.slice == -1))
         loc_x_data  = data_vector_1;
         loc_y_data  = data_vector_D;
         loc_x_label = [strrep(dataid_1,'_','-')];

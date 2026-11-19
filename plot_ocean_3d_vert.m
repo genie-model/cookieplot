@@ -31,6 +31,7 @@ end
 %               instead of (only) PDF format
 %               (to improve speed ... hopefully ...)
 %               *** VERSION 2.01 ******************************************
+%   26/11/19    minor bug fixes
 %
 % *********************************************************************** %
 %%
@@ -42,7 +43,7 @@ end
 % *** initialize ******************************************************** %
 % 
 % set version!
-par_ver = 2.01;
+par_ver = 2.01a;
 % set function name
 str_function = mfilename;
 % set date
@@ -1858,11 +1859,11 @@ if (s_in.plot.showmain)
     % *** PRINT PLOT **************************************************** %
     %
     set(gcf,'CurrentAxes',fh(1));
-    switch s_in.plotformat
+    switch s_in.plot.format
         case {'pdf'}
             exportgraphics(gcf,[par_pathout '/' filename '.' str_date '.pdf'],'BackgroundColor','none','ContentType','vector');
         case {'png','jpg','tif'}
-            exportgraphics(gcf,[par_pathout '/' filename  '.' str_date '.' s_in.plotformat],'ContentType','image');
+            exportgraphics(gcf,[par_pathout '/' filename  '.' str_date '.' s_in.plot.format],'ContentType','image');
         otherwise
             % NO SAVED PLOT!
     end
