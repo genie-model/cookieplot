@@ -1828,7 +1828,14 @@ if (s_in.plot.secondary)
             end
         end
         % print!
-        exportgraphics(gcf,[par_pathout '/' filename '.ZONAL.' str_date '.pdf'],'BackgroundColor','none','ContentType','vector');
+        switch s_in.plot.format
+            case {'pdf'}
+                exportgraphics(gcf,[par_pathout '/' filename '.ZONAL.' str_date '.pdf'],'BackgroundColor','none','ContentType','vector');
+            case {'png','jpg','tif'}
+                exportgraphics(gcf,[par_pathout '/' filename '.ZONAL.' str_date '.' s_in.plot.format],'ContentType','image');
+            otherwise
+                % NO SAVED PLOT!
+        end
         %
     end
     %
@@ -1857,7 +1864,14 @@ if (s_in.plot.secondary)
             end
         end
         % print!
-        exportgraphics(gcf,[par_pathout '/' filename '.ZONALsinlat.' str_date '.pdf'],'BackgroundColor','none','ContentType','vector');
+        switch s_in.plot.format
+            case {'pdf'}
+                exportgraphics(gcf,[par_pathout '/' filename '.ZONALsinlat.' str_date '.pdf'],'BackgroundColor','none','ContentType','vector');
+            case {'png','jpg','tif'}
+                exportgraphics(gcf,[par_pathout '/' filename '.ZONALsinlat.' str_date '.' s_in.plot.format],'ContentType','image');
+            otherwise
+                % NO SAVED PLOT!
+        end
         %
     end
     %

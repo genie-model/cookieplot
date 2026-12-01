@@ -217,7 +217,7 @@ if exist('PSTRUCTTEXT','var')
         if (isfield(s,'format'))
             str_format = s.format;
         else
-            str_format = 'vector';
+            str_format = 'png';
         end
         if (isfield(s,'v_plotratio'))
             v_plotratio = s.v_plotratio;
@@ -341,8 +341,14 @@ hold off;
 %
 % *** PRINT PLOT ******************************************************** %
 %
-set(gcf,'CurrentAxes',fh(1));
-exportgraphics(gcf,[str_filepath str_filename '.' str_date '.pdf'],'BackgroundColor','none','ContentType',str_format);
+switch str_format
+    case {'pdf'}
+        exportgraphics(gcf,[str_filepath str_filename '.' str_date '.pdf'],'BackgroundColor','none','ContentType','vector');
+    case {'png','jpg','tif'}
+        exportgraphics(gcf,[str_filepath str_filename '.' str_date '.' str_format],'ContentType','image');
+    otherwise
+        % NO SAVED PLOT!
+end
 %
 % *********************************************************************** %
 
